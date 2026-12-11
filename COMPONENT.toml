@@ -1,0 +1,17 @@
+[component]
+name = "SigmaOS-wc"
+tier = 2
+stability = "stable"
+language = "rust"
+license = "GPL-3.0-or-later"
+description = "wc(1)-compatible text counting/output tool"
+upstream = []
+
+[contract]
+provides = ["wc"]
+depends_on = []
+
+[maturity]
+status = "Implemented"
+test_evidence = "wc integration tests green"
+next_milestone = "Maintained"
