@@ -13,7 +13,7 @@ fn basic_counts() {
 #[test]
 fn max_line() {
     let c = count(b"short\na much longer line\nx\n");
-    assert_eq!(c.max_line, 19);
+    assert_eq!(c.max_line, 18);
 }
 
 #[test]

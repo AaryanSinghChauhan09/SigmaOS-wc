@@ -32,9 +32,11 @@ fn is_space(b: u8) -> bool {
 /// falling back to byte count per invalid sequence (locale=C approximation
 /// counts bytes; we count chars for -m which matches UTF-8 locales).
 pub fn count(data: &[u8]) -> Counts {
-    let mut c = Counts::default();
-    c.bytes = data.len() as u64;
-    c.chars = String::from_utf8_lossy(data).chars().count() as u64;
+    let mut c = Counts {
+        bytes: data.len() as u64,
+        chars: String::from_utf8_lossy(data).chars().count() as u64,
+        ..Default::default()
+    };
     let mut in_word = false;
     let mut line_len = 0u64;
     for &b in data {
