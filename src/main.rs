@@ -1,7 +1,6 @@
 #![forbid(unsafe_code)]
 use sigmaos_wc::{count_file, count_reader, Counts, WcOpts};
 use std::env;
-use std::fs::File;
 use std::io::{self, Write};
 use std::process::ExitCode;
 

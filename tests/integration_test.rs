@@ -1,5 +1,5 @@
 use pretty_assertions::assert_eq;
-use sigmaos_wc::{count, count_reader, Counts, WcOpts};
+use sigmaos_wc::{count, count_reader};
 use std::io::Cursor;
 
 #[test]
