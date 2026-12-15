@@ -5,7 +5,7 @@
 
 #![forbid(unsafe_code)]
 
-use sigmaos_wc::{count_reader, is_utf8_locale, quoteaf, quotef, Counts, WcOpts};
+use sigmaos_wc::{count_reader_partial, is_utf8_locale, quoteaf, quotef, Counts, WcOpts};
 use std::env;
 use std::ffi::OsString;
 use std::fs::{self, File};
@@ -462,29 +462,73 @@ fn wc_open_error(path: &[u8], e: &io::Error) {
     diag(&m);
 }
 
+/// avx2_supported(): --debug prints whether the wc_lines fast path would
+/// use AVX2, once per process (wc.c caches the function pointer).
+fn avx2_debug_notice(debug: bool, opts: &WcOpts, utf8: bool) {
+    if !debug {
+        return;
+    }
+    static DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if DONE.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
+    // Fast path (wc_lines) is used iff no chars-in-mb-locale, no words or
+    // linelength, and not the bytes-only lseek path.
+    let count_bytes = if utf8 {
+        opts.bytes
+    } else {
+        opts.bytes || opts.chars
+    };
+    let count_chars = utf8 && opts.chars;
+    let complicated = opts.words || opts.max_line;
+    let bytes_only = count_bytes && !count_chars && !opts.lines && !complicated;
+    if count_chars || complicated || bytes_only {
+        return;
+    }
+    let supported = std::fs::read_to_string("/proc/cpuinfo")
+        .map(|s| {
+            s.lines()
+                .any(|l| l.starts_with("flags") && l.split_whitespace().any(|f| f == "avx2"))
+        })
+        .unwrap_or(false);
+    let msg: &[u8] = if supported {
+        b"wc: using avx2 hardware support\n"
+    } else {
+        b"wc: avx2 support not detected\n"
+    };
+    let _ = io::stderr().write_all(msg);
+}
+
+/// wc_file(): open + count one input. Returns None when the open itself
+/// fails (no counts line, per wc.c); otherwise (counts, ok) where ok is
+/// false on a mid-stream read error — counts accumulated so far are still
+/// reported, matching wc() calling write_counts() unconditionally.
 fn wc_file(
     name: Option<&[u8]>,
     opts: &WcOpts,
     posixly_correct: bool,
     utf8: bool,
-) -> Result<Counts, ()> {
-    match name {
-        None | Some(b"-") => {
-            let stdin = io::stdin();
-            let mut lock = stdin.lock();
-            count_reader(&mut lock, opts, posixly_correct, utf8).map_err(|e| {
-                wc_open_error(b"standard input", &e);
-            })
-        }
+    debug: bool,
+) -> Option<(Counts, bool)> {
+    avx2_debug_notice(debug, opts, utf8);
+    let disp: &[u8] = name.unwrap_or(b"standard input");
+    let mut reader: Box<dyn Read> = match name {
+        None | Some(b"-") => Box::new(io::stdin().lock()),
         Some(p) => match File::open(Path::new(std::ffi::OsStr::from_bytes(p))) {
-            Ok(f) => count_reader(f, opts, posixly_correct, utf8).map_err(|e| {
-                wc_open_error(p, &e);
-            }),
+            Ok(f) => Box::new(f),
             Err(e) => {
                 wc_open_error(p, &e);
-                Err(())
+                return None;
             }
         },
+    };
+    let (c, err) = count_reader_partial(&mut reader, opts, posixly_correct, utf8);
+    match err {
+        Some(e) => {
+            wc_open_error(disp, &e);
+            Some((c, false))
+        }
+        None => Some((c, true)),
     }
 }
 
@@ -640,8 +684,8 @@ fn main() {
             }
         }
 
-        match wc_file(name, &opts, posixly_correct, utf8) {
-            Ok(c) => {
+        match wc_file(name, &opts, posixly_correct, utf8, p.debug) {
+            Some((c, file_ok)) => {
                 total.lines += c.lines;
                 total.words += c.words;
                 total.chars += c.chars;
@@ -652,8 +696,9 @@ fn main() {
                 if p.total != TotalMode::Only {
                     write_counts(&c, &opts, width, name, &mut stdout);
                 }
+                ok &= file_ok;
             }
-            Err(()) => ok = false,
+            None => ok = false,
         }
     }
 
