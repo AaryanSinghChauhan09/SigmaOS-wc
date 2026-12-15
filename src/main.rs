@@ -84,7 +84,19 @@ There is NO WARRANTY, to the extent permitted by law.\n\
 Written by Paul Rubin and David MacKenzie.\n";
 
 fn help_text() -> String {
-    HELP.replace("PROG", &String::from_utf8_lossy(&prog()))
+    with_translation_note_string(HELP.replace("PROG", &String::from_utf8_lossy(&prog())))
+}
+
+/// emit_ancillary_info translation-bugs note placement.
+fn with_translation_note_string(mut s: String) -> String {
+    if !sigmaos_wc::lc_messages_is_en() {
+        if let Some(i) = s.find("\nFull documentation") {
+            let tail = s.split_off(i + 1);
+            s.push_str("Report any translation bugs to <https://translationproject.org/team/>\n");
+            s.push_str(&tail);
+        }
+    }
+    s
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
