@@ -24,3 +24,7 @@ cargo fmt --check
 ## Component notes
 
 - wc(1)-compatible text counting/output tool
+
+## Repository Skill
+
+- Read `.agents/skills/sigmaos-wc-maintenance/SKILL.md` before changing code, tests, manifests, or documentation.
