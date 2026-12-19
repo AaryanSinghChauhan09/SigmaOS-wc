@@ -1,6 +1,6 @@
 ---
 name: sigmaos-wc-maintenance
-description: Maintain SigmaOS-wc (system): wc(1)-compatible text counting/output tool
+description: "Maintain SigmaOS-wc (system): wc(1)-compatible text counting/output tool"
 ---
 
 # SigmaOS-wc Maintenance & Parity Skill
