@@ -15,7 +15,7 @@
 
 ## Contract
 
-- Provides:  wc
+- Provides:  `wc`
 - Depends on:  
 - Interconnect hook: `tools-sigmaos.sh`
 
