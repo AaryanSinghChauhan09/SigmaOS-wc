@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.75"
 authors = ["SigmaOS Contributors"]
-description = "SigmaOS wc — line, word, byte counts"
+description = "wc(1)-compatible text counting/output tool"
 license = "GPL-3.0-or-later"
 publish = false
 
